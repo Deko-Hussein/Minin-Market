@@ -1,54 +1,99 @@
-document.addEventListener("DOMContentLoaded", () => {
-  // --- Toggle Menu for Mobile ---
-  const menu = document.querySelector(".menu");
-  const navLinks = document.querySelector(".nav-links");
-
-  menu.addEventListener("click", () => {
-    navLinks.classList.toggle("active");
-  });
-
-  // --- Search Functionality ---
-  const searchBtn = document.querySelector(".search-bar button");
-  const searchInput = document.querySelector(".search-bar input");
-
-  searchBtn.addEventListener("click", (e) => {
-    e.preventDefault();
-    const query = searchInput.value.trim();
-    if (query === "") {
-      alert("Please enter a product name to search!");
-    } else {
-      alert(`Searching for "${query}"...`);
-      searchInput.value = "";
+// Menu toggle
+const menuIcon = document.querySelector(".menu i");
+const navLinks = document.querySelector("nav .nav-links");
+menuIcon.addEventListener("click", () => {
+  navLinks.classList.toggle("active");
+  menuIcon.classList.toggle("fa-bars");
+  menuIcon.classList.toggle("fa-xmark");
+});
+document.querySelectorAll("nav .nav-links a").forEach((link) => {
+  link.addEventListener("click", () => {
+    if (navLinks.classList.contains("active")) {
+      navLinks.classList.remove("active");
+      menuIcon.classList.add("fa-bars");
+      menuIcon.classList.remove("fa-xmark");
     }
   });
+});
 
-  // --- Contact Form Validation ---
-  const form = document.querySelector(".contact-us form");
-  if (form) {
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
+// Cart functionality
+const cartContainer = document.querySelector(".cart-container");
+const cartDropdown = document.getElementById("cartDropdown");
+let cartCount = 0;
 
-      const name = document.getElementById("name").value.trim();
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value.trim();
-      const message = document.getElementById("message").value.trim();
+cartContainer.addEventListener("click", (e) => {
+  e.stopPropagation();
+  cartDropdown.classList.toggle("show");
+});
+document.body.addEventListener("click", () => {
+  cartDropdown.classList.remove("show");
+});
 
-      if (!name || !email || !password || !message) {
-        alert("Please fill in all fields before sending.");
-        return;
+// Add to Cart
+document.querySelectorAll(".product-card .btn").forEach((btn) => {
+  btn.addEventListener("click", (e) => {
+    const productCard = e.target.closest(".product-card");
+    const name = productCard.dataset.name;
+    const price = productCard.dataset.price;
+    const img = productCard.querySelector("img").src;
+
+    cartCount++;
+    document.getElementById("cartCount").textContent = cartCount;
+
+    const emptyText = cartDropdown.querySelector(".empty-cart");
+    if (emptyText) emptyText.style.display = "none";
+
+    const cartItem = document.createElement("div");
+    cartItem.classList.add("cart-item");
+    cartItem.innerHTML = `<img src="${img}" alt="${name}"><div class="cart-info"><p>${name}</p><p>$${price}</p></div><button class="remove-item">&times;</button>`;
+    cartDropdown.appendChild(cartItem);
+
+    cartItem.querySelector(".remove-item").addEventListener("click", () => {
+      cartItem.remove();
+      cartCount--;
+      document.getElementById("cartCount").textContent = cartCount;
+      if (cartCount === 0) {
+        const p = document.createElement("p");
+        p.classList.add("empty-cart");
+        p.textContent = "Your cart is empty";
+        cartDropdown.appendChild(p);
       }
-
-      alert(`Thank you, ${name}! Your message has been sent successfully.`);
-      form.reset();
-    });
-  }
-
-  // --- Add to Cart Buttons ---
-  const cartButtons = document.querySelectorAll(".product-card .btn");
-  cartButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      const productName = button.parentElement.querySelector("h3").textContent;
-      alert(`${productName} has been added to your cart 🛒`);
     });
   });
 });
+
+// Search & Filter
+const searchInput = document.getElementById("searchInput");
+const categoryFilter = document.getElementById("categoryFilter");
+const priceFilter = document.getElementById("priceFilter");
+const priceValue = document.getElementById("priceValue");
+const productCards = document.querySelectorAll(".product-card");
+
+priceFilter.addEventListener("input", () => {
+  priceValue.textContent = `$${priceFilter.value}`;
+  filterProducts();
+});
+searchInput.addEventListener("input", filterProducts);
+categoryFilter.addEventListener("change", filterProducts);
+
+function filterProducts() {
+  const search = searchInput.value.toLowerCase();
+  const category = categoryFilter.value;
+  const maxPrice = parseFloat(priceFilter.value);
+
+  productCards.forEach((card) => {
+    const name = card.dataset.name.toLowerCase();
+    const cat = card.dataset.category;
+    const price = parseFloat(card.dataset.price);
+
+    if (
+      name.includes(search) &&
+      (category === "all" || cat === category) &&
+      price <= maxPrice
+    ) {
+      card.style.display = "block";
+    } else {
+      card.style.display = "none";
+    }
+  });
+}
